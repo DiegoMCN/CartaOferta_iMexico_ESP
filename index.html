@@ -1101,35 +1101,17 @@
               <td class="value" id="p_entrega"></td>
               <td></td>
             </tr>
-            <tr>
-              <td class="pct" id="p_pct1">50%</td>
-              <td class="campo">Total de enganche</td>
-              <td class="money" id="p_enganche"></td>
-              <td class="fecha" id="p_fecha_enganche"></td>
-            </tr>
             <tr id="row_reserva" style="display:none;">
-              <td class="pct" style="background:var(--text-muted); font-size:10px;">RES</td>
-              <td class="campo">Reserva aplicada</td>
+              <td class="pct" style="background:var(--text-muted); font-size:10px; letter-spacing:0.04em;">RES</td>
+              <td class="campo">Reserva</td>
               <td class="money" style="color:#c0392b;" id="p_reserva"></td>
               <td class="fecha" id="p_fecha_reserva"></td>
             </tr>
-            <tr id="row_saldo_enganche" style="display:none;">
-              <td class="pct" style="background:var(--success); font-size:10px;">=</td>
-              <td class="campo" style="font-weight:700; color:var(--navy);">Saldo de enganche</td>
-              <td class="money" style="font-weight:700;" id="p_saldo_enganche"></td>
-              <td></td>
-            </tr>
-            <tr id="row_reserva" style="display:none;">
-              <td></td>
-              <td class="campo" style="padding-left:20px; color:var(--text-muted); font-size:11.5px;">— Reserva aplicada</td>
-              <td class="money" id="p_reserva" style="color:#c0392b;"></td>
-              <td class="fecha" id="p_fecha_reserva"></td>
-            </tr>
-            <tr id="row_saldo_eng" style="display:none;">
-              <td></td>
-              <td class="campo" style="padding-left:20px; font-size:11.5px;">= Saldo de enganche</td>
-              <td class="money" id="p_saldo_enganche" style="color:var(--success);"></td>
-              <td></td>
+            <tr>
+              <td class="pct" id="p_pct1">50%</td>
+              <td class="campo">Enganche</td>
+              <td class="money" id="p_enganche"></td>
+              <td class="fecha" id="p_fecha_enganche"></td>
             </tr>
             <tr>
               <td class="pct" id="p_pct2">20%</td>
@@ -1360,33 +1342,28 @@ function update() {
   const pW2 = v('p_pct2'); if (pW2) pW2.textContent = p2 ? p2+'%' : '—';
   const pW3 = v('p_pct3'); if (pW3) pW3.textContent = p3 ? p3+'%' : '—';
 
-  // Enganche
-  set('p_enganche',       v('enganche').value ? '$ ' + v('enganche').value : '');
-  set('p_fecha_enganche', fmtFecha(v('fecha_enganche').value));
-
-  // Reserva: mostrar/ocultar filas
+  // Reserva: mostrar/ocultar fila y calcular enganche neto
   const reservaNum = parseFloat((v('reserva').value || '0').replace(/,/g,'')) || 0;
-  const rowRes  = document.getElementById('row_reserva');
-  const rowSald = document.getElementById('row_saldo_enganche');
+  const engBruto   = parseFloat((v('enganche').value || '0').replace(/,/g,'')) || 0;
+  const engNeto    = Math.max(0, engBruto - reservaNum);
+  const rowRes     = document.getElementById('row_reserva');
+
   if (reservaNum > 0) {
-    if (rowRes)  rowRes.style.display  = '';
-    if (rowSald) rowSald.style.display = '';
-    set('p_reserva',        '− $ ' + reservaNum.toLocaleString('en-US'));
-    set('p_fecha_reserva',  fmtFecha(v('fecha_reserva').value));
-    const engNum = parseFloat((v('enganche').value || '0').replace(/,/g,'')) || 0;
-    set('p_saldo_enganche', '$ ' + Math.max(0, engNum - reservaNum).toLocaleString('en-US'));
+    if (rowRes) rowRes.style.display = '';
+    set('p_reserva',       '$ ' + reservaNum.toLocaleString('en-US'));
+    set('p_fecha_reserva', fmtFecha(v('fecha_reserva').value));
+    set('p_enganche',      '$ ' + engNeto.toLocaleString('en-US'));
   } else {
-    if (rowRes)  rowRes.style.display  = 'none';
-    if (rowSald) rowSald.style.display = 'none';
+    if (rowRes) rowRes.style.display = 'none';
+    set('p_enganche', engBruto ? '$ ' + engBruto.toLocaleString('en-US') : '');
   }
 
-  // Durante obra y saldo entrega
+  set('p_fecha_enganche', fmtFecha(v('fecha_enganche').value));
   set('p_durante_obra',   v('durante_obra').value  ? '$ ' + v('durante_obra').value  : '');
   set('p_saldo_entrega',  v('saldo_entrega').value ? '$ ' + v('saldo_entrega').value : '');
   set('p_pagos_obra',     v('pagos_obra').value);
   set('p_fecha_entrega',  fmtFecha(v('fecha_entrega').value));
 
-  // Firmas y notas
   set('p_firma_cliente',  v('nombre').value);
   set('p_firma_asesor',   v('broker_inhouse').value);
   updateNotas();
