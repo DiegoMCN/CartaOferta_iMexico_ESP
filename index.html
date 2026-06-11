@@ -1331,74 +1331,62 @@ function calcular() {
 
 // ── UPDATE PREVIEW ────────────────────────────────────────────
 function update() {
-  set('p_fecha',         fmtFecha(v('fecha').value));
-  set('p_telefono',      v('telefono').value);
-  set('p_nombre',        v('nombre').value);
-  set('p_direccion',     v('direccion').value);
-  set('p_correo',        v('correo').value);
-  set('p_estado_civil',  v('estado_civil').value);
-  set('p_fecha_nac',     fmtFecha(v('fecha_nac').value));
-  set('p_nacionalidad',  v('nacionalidad').value);
-  set('p_ocupacion',     v('ocupacion').value);
-  set('p_broker_inhouse',v('broker_inhouse').value);
-  set('p_agencia',       v('agencia').value || 'iMexico Real Estate');
-  set('p_broker_externo',v('broker_externo').value);
+  set('p_fecha',          fmtFecha(v('fecha').value));
+  set('p_telefono',       v('telefono').value);
+  set('p_nombre',         v('nombre').value);
+  set('p_direccion',      v('direccion').value);
+  set('p_correo',         v('correo').value);
+  set('p_estado_civil',   v('estado_civil').value);
+  set('p_fecha_nac',      fmtFecha(v('fecha_nac').value));
+  set('p_nacionalidad',   v('nacionalidad').value);
+  set('p_ocupacion',      v('ocupacion').value);
+  set('p_broker_inhouse', v('broker_inhouse').value);
+  set('p_agencia',        v('agencia').value || 'iMexico Real Estate');
+  set('p_broker_externo', v('broker_externo').value);
 
-  set('p_desarrollo',    v('desarrollo').value);
-  set('p_unidad',        v('unidad').value);
-  set('p_metros',        v('metros').value);
-  set('p_entrega',       v('entrega').value);
+  set('p_desarrollo',     v('desarrollo').value);
+  set('p_unidad',         v('unidad').value);
+  set('p_metros',         v('metros').value);
+  set('p_entrega',        v('entrega').value);
 
   const lista  = v('precio_lista').value;
   const oferta = v('precio_oferta').value;
-  set('p_precio_lista',  lista  ? fmtMoney(lista)  : '');
-  set('p_precio_oferta', oferta ? fmtMoney(oferta) : '');
+  set('p_precio_lista',   lista  ? fmtMoney(lista)  : '');
+  set('p_precio_oferta',  oferta ? fmtMoney(oferta) : '');
 
-  // Update % badges in preview
+  // Porcentajes en preview
   const [p1,p2,p3] = getPcts();
-  const pW = v('p_pct1'); if(pW){ pW.textContent = p1 ? p1+'%' : '—'; }
-  const pW2= v('p_pct2'); if(pW2){pW2.textContent = p2 ? p2+'%' : '—'; }
-  const pW3= v('p_pct3'); if(pW3){pW3.textContent = p3 ? p3+'%' : '—'; }
+  const pW1 = v('p_pct1'); if (pW1) pW1.textContent = p1 ? p1+'%' : '—';
+  const pW2 = v('p_pct2'); if (pW2) pW2.textContent = p2 ? p2+'%' : '—';
+  const pW3 = v('p_pct3'); if (pW3) pW3.textContent = p3 ? p3+'%' : '—';
 
-  // Reserva
-  const reservaVal = parseFloat((v('reserva').value || '0').replace(/,/g,'')) || 0;
-  const engVal     = parseFloat((v('enganche').value || '0').replace(/,/g,'')) || 0;
-  const saldoEng   = Math.max(0, engVal - reservaVal);
-  const rowRes     = document.getElementById('row_reserva');
-  const rowSaldo   = document.getElementById('row_saldo_eng');
-  if (reservaVal > 0 && rowRes && rowSaldo) {
-    rowRes.style.display   = '';
-    rowSaldo.style.display = '';
-    set('p_reserva',       '− $ ' + reservaVal.toLocaleString('en-US'));
-    set('p_fecha_reserva', fmtFecha(v('fecha_reserva').value));
-    set('p_saldo_enganche','$ ' + saldoEng.toLocaleString('en-US'));
-  } else {
-    if (rowRes)   rowRes.style.display   = 'none';
-    if (rowSaldo) rowSaldo.style.display = 'none';
-  }
-  set('p_enganche',      v('enganche').value     ? '$ ' + v('enganche').value     : '');
-  // Reserva rows
-  const resVal = (v('reserva').value || '').replace(/,/g,'');
-  const resNum = parseFloat(resVal) || 0;
+  // Enganche
+  set('p_enganche',       v('enganche').value ? '$ ' + v('enganche').value : '');
+  set('p_fecha_enganche', fmtFecha(v('fecha_enganche').value));
+
+  // Reserva: mostrar/ocultar filas
+  const reservaNum = parseFloat((v('reserva').value || '0').replace(/,/g,'')) || 0;
   const rowRes  = document.getElementById('row_reserva');
   const rowSald = document.getElementById('row_saldo_enganche');
-  if (resNum > 0) {
+  if (reservaNum > 0) {
     if (rowRes)  rowRes.style.display  = '';
     if (rowSald) rowSald.style.display = '';
-    set('p_reserva',       '− $ ' + Number(resNum).toLocaleString('en-US'));
-    set('p_fecha_reserva', fmtFecha(v('fecha_reserva').value));
-    set('p_saldo_enganche', v('saldo_enganche') && v('saldo_enganche').value ? '$ ' + v('saldo_enganche').value : '');
+    set('p_reserva',        '− $ ' + reservaNum.toLocaleString('en-US'));
+    set('p_fecha_reserva',  fmtFecha(v('fecha_reserva').value));
+    const engNum = parseFloat((v('enganche').value || '0').replace(/,/g,'')) || 0;
+    set('p_saldo_enganche', '$ ' + Math.max(0, engNum - reservaNum).toLocaleString('en-US'));
   } else {
     if (rowRes)  rowRes.style.display  = 'none';
     if (rowSald) rowSald.style.display = 'none';
   }
-  set('p_durante_obra',  v('durante_obra').value ? '$ ' + v('durante_obra').value : '');
-  set('p_saldo_entrega', v('saldo_entrega').value ? '$ ' + v('saldo_entrega').value : '');
 
-  set('p_fecha_enganche', fmtFecha(v('fecha_enganche').value));
+  // Durante obra y saldo entrega
+  set('p_durante_obra',   v('durante_obra').value  ? '$ ' + v('durante_obra').value  : '');
+  set('p_saldo_entrega',  v('saldo_entrega').value ? '$ ' + v('saldo_entrega').value : '');
   set('p_pagos_obra',     v('pagos_obra').value);
   set('p_fecha_entrega',  fmtFecha(v('fecha_entrega').value));
 
+  // Firmas y notas
   set('p_firma_cliente',  v('nombre').value);
   set('p_firma_asesor',   v('broker_inhouse').value);
   updateNotas();
@@ -1611,9 +1599,11 @@ function generarLink() {
   const datos = {};
   CAMPOS.forEach(id => { if (v(id)) datos[id] = v(id).value; });
   const json = JSON.stringify(datos);
-  const b64  = btoa(unescape(encodeURIComponent(json)));
-  const base = window.location.href.split('?')[0];
-  const link = `${base}?mode=sign&d=${b64}`;
+  // Safe base64 encoding that handles accented chars
+  const b64  = btoa(encodeURIComponent(json).replace(/%([0-9A-F]{2})/g,
+    (m, p1) => String.fromCharCode('0x' + p1)));
+  const base = 'https://diegomcn.github.io/CartaOferta_iMexico_ESP/';
+  const link = base + '?mode=sign&d=' + encodeURIComponent(b64);
   v('linkBox').textContent = link;
   document.getElementById('linkModalOverlay').classList.add('show');
 }
@@ -1644,30 +1634,39 @@ document.getElementById('linkModalOverlay').addEventListener('click', function(e
 
 // ── MODO CLIENTE: cargar desde URL ───────────────────────────
 function activarModoCliente(b64) {
+  // 1. Decodificar datos
   try {
-    const json  = decodeURIComponent(escape(atob(b64)));
-    const datos = JSON.parse(json);
+    const decoded = decodeURIComponent(b64);
+    const json    = decodeURIComponent(Array.from(atob(decoded))
+      .map(c => '%' + c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));
+    const datos   = JSON.parse(json);
     Object.entries(datos).forEach(([id, val]) => { if (v(id)) v(id).value = val; });
-    calcular(); update();
-  } catch(e) { console.error('Error cargando datos:', e); return; }
+  } catch(e) {
+    console.error('Error decodificando:', e);
+    return;
+  }
 
-  // Layout: solo preview
+  // 2. Calcular montos y renderizar preview
+  calcular();
+  update();
+
+  // 3. Aplicar modo cliente (layout, banner)
   document.body.classList.add('client-mode');
   const banner = document.getElementById('clientBanner');
   if (banner) banner.style.display = 'block';
 
-  // Deshabilitar form fields
-  CAMPOS.forEach(id => { if (v(id)) v(id).setAttribute('disabled', true); });
+  // 4. Deshabilitar campos del formulario
+  CAMPOS.forEach(id => { const el = v(id); if (el) el.disabled = true; });
 
-  // Agregar botón de impresión al final del doc
+  // 5. Botón imprimir al pie del documento
   const wrap = document.querySelector('.preview-wrap');
-  if (wrap) {
+  if (wrap && !document.getElementById('btn_imprimir_cliente')) {
     const btn = document.createElement('div');
+    btn.id = 'btn_imprimir_cliente';
     btn.style.cssText = 'text-align:center; margin: 28px 0 8px;';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="imprimirDoc()" style="padding:14px 36px; font-size:14px; letter-spacing:0.04em;">
-      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
-      Descargar / Imprimir PDF firmado
-    </button>`;
+    btn.innerHTML = '<button class="btn btn-secondary" onclick="imprimirDoc()" style="padding:14px 36px; font-size:14px;">'
+      + '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>'
+      + ' Descargar / Imprimir PDF firmado</button>';
     wrap.appendChild(btn);
   }
 }
@@ -1678,19 +1677,20 @@ function activarModoCliente(b64) {
   const mode   = params.get('mode');
   const data   = params.get('d');
 
-  if (!data) {
-    // Modo asesor: defaults normales
+  if (mode === 'sign' && data) {
+    // Modo cliente: cargar datos y activar vista
+    activarModoCliente(data);
+  } else {
+    // Modo asesor: valores por defecto
     const hoy = new Date().toISOString().split('T')[0];
     v('fecha').value = hoy;
     v('agencia').value = 'iMexico Real Estate';
     update();
   }
 
+  // Inicializar canvases de firma después del paint
   requestAnimationFrame(() => {
     firmantes.forEach(initCanvas);
-    if (mode === 'sign' && data) {
-      activarModoCliente(data);
-    }
   });
 })();
 </script>
