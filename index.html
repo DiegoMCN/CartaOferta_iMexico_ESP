@@ -1354,11 +1354,17 @@ function update() {
 
 // ── IMPRIMIR ─────────────────────────────────────────────────
 function imprimirDoc() {
-  // Freeze pct inputs as text for print clarity
-  ['pct1','pct2','pct3'].forEach(id => {
-    const el = v(id);
-    el.setAttribute('data-val', el.value);
-  });
+  // Registrar en Sheet (fire and forget)
+  try {
+    const datos = {};
+    CAMPOS.forEach(id => { if (v(id)) datos[id] = v(id).value; });
+    datos.moneda = currentCurrency || 'USD';
+    const apiUrl = 'https://script.google.com/macros/s/AKfycbz5SOsan1ASQSRFG33cGxrUa9JX3NROKD4kPAgyMY2Y7WSn3nmWsXLpLECm0tUBtFdc/exec'
+      + '?tipo='  + encodeURIComponent('PDF impreso')
+      + '&datos=' + encodeURIComponent(JSON.stringify(datos));
+    fetch(apiUrl).catch(() => {});
+  } catch(e) {}
+
   window.print();
 }
 
@@ -1590,32 +1596,33 @@ function cargarLocal() {
 
 // ── GENERAR LINK DE FIRMA ─────────────────────────────────────
 function generarLink() {
-  // 1. Serializar datos → base64
   const datos = {};
   CAMPOS.forEach(id => { if (v(id)) datos[id] = v(id).value; });
+  datos.moneda = currentCurrency || 'USD';
+
   const json     = JSON.stringify(datos);
   const b64      = btoa(unescape(encodeURIComponent(json)));
   const base     = 'https://diegomcn.github.io/CartaOferta_iMexico_ESP/';
   const longLink = base + '?mode=sign&d=' + b64;
 
-  // 2. Abrir modal con estado de carga
   const box = v('linkBox');
-  box.textContent = 'Acortando link…';
+  box.textContent = 'Generando link…';
   document.getElementById('linkModalOverlay').classList.add('show');
 
-  // 3. Llamar a Apps Script como proxy de Bitly
-  fetch('https://script.google.com/macros/s/AKfycbxLGGR1GuNk6-amf_xAMBIikKaXEaDX7xeNPyzg8rXqNGNQlS00qOI3HCo7WbtHSNXq/exec', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ long_url: longLink })
-  })
-  .then(r => r.json())
-  .then(data => {
-    box.textContent = data.short_url || longLink;
-  })
-  .catch(() => {
-    box.textContent = longLink;
-  });
+  // Llamar Apps Script: registrar + (si hay token) acortar
+  const apiUrl = 'https://script.google.com/macros/s/AKfycbz5SOsan1ASQSRFG33cGxrUa9JX3NROKD4kPAgyMY2Y7WSn3nmWsXLpLECm0tUBtFdc/exec'
+    + '?url='   + encodeURIComponent(longLink)
+    + '&tipo='  + encodeURIComponent('Link generado')
+    + '&datos=' + encodeURIComponent(JSON.stringify(datos));
+
+  fetch(apiUrl)
+    .then(r => r.json())
+    .then(data => {
+      box.textContent = data.short_url || longLink;
+    })
+    .catch(() => {
+      box.textContent = longLink;
+    });
 }
 
 function copiarLink() {
