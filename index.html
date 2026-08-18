@@ -707,14 +707,17 @@
     background: var(--cream);
     border: 1px solid var(--mid-gray);
     border-radius: 3px;
-    padding: 10px 12px;
-    font-size: 11px;
-    color: var(--text);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--navy);
+    font-weight: 500;
     word-break: break-all;
     margin-bottom: 14px;
-    max-height: 80px;
+    max-height: 120px;
     overflow-y: auto;
     font-family: monospace;
+    text-align: center;
+    letter-spacing: 0.02em;
   }
   .link-modal-btns {
     display: flex;
@@ -1587,33 +1590,51 @@ function cargarLocal() {
 
 // ── GENERAR LINK DE FIRMA ─────────────────────────────────────
 function generarLink() {
+  // 1. Serializar datos → base64
   const datos = {};
   CAMPOS.forEach(id => { if (v(id)) datos[id] = v(id).value; });
-  const json = JSON.stringify(datos);
-  // Safe base64 encoding that handles accented chars
-  const b64  = btoa(encodeURIComponent(json).replace(/%([0-9A-F]{2})/g,
-    (m, p1) => String.fromCharCode('0x' + p1)));
-  const base = 'https://diegomcn.github.io/CartaOferta_iMexico_ESP/';
-  const link = base + '?mode=sign&d=' + encodeURIComponent(b64);
-  v('linkBox').textContent = link;
+  const json     = JSON.stringify(datos);
+  const b64      = btoa(unescape(encodeURIComponent(json)));
+  const base     = 'https://diegomcn.github.io/CartaOferta_iMexico_ESP/';
+  const longLink = base + '?mode=sign&d=' + b64;
+
+  // 2. Abrir modal con estado de carga
+  const box = v('linkBox');
+  box.textContent = 'Acortando link…';
   document.getElementById('linkModalOverlay').classList.add('show');
+
+  // 3. Llamar a Apps Script como proxy de Bitly
+  fetch('https://script.google.com/macros/s/AKfycbxLGGR1GuNk6-amf_xAMBIikKaXEaDX7xeNPyzg8rXqNGNQlS00qOI3HCo7WbtHSNXq/exec', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ long_url: longLink })
+  })
+  .then(r => r.json())
+  .then(data => {
+    box.textContent = data.short_url || longLink;
+  })
+  .catch(() => {
+    box.textContent = longLink;
+  });
 }
 
 function copiarLink() {
   const link = v('linkBox').textContent;
-  navigator.clipboard.writeText(link).then(() => {
-    toast('Link copiado ✓');
-    cerrarModal();
-  }).catch(() => {
-    const ta = document.createElement('textarea');
-    ta.value = link;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    toast('Link copiado ✓');
-    cerrarModal();
-  });
+  if (!link || link.includes('…') || link.includes('...')) return; // aún cargando
+  const copy = txt => {
+    navigator.clipboard.writeText(txt).then(() => {
+      toast('Link copiado ✓');
+      cerrarModal();
+    }).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('Link copiado ✓');
+      cerrarModal();
+    });
+  };
+  copy(link);
 }
 
 function cerrarModal() {
@@ -1625,12 +1646,10 @@ document.getElementById('linkModalOverlay').addEventListener('click', function(e
 
 // ── MODO CLIENTE: cargar desde URL ───────────────────────────
 function activarModoCliente(b64) {
-  // 1. Decodificar datos
+  // 1. Decodificar datos (base64 → UTF-8 JSON)
   try {
-    const decoded = decodeURIComponent(b64);
-    const json    = decodeURIComponent(Array.from(atob(decoded))
-      .map(c => '%' + c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));
-    const datos   = JSON.parse(json);
+    const json  = decodeURIComponent(escape(atob(b64)));
+    const datos = JSON.parse(json);
     Object.entries(datos).forEach(([id, val]) => { if (v(id)) v(id).value = val; });
   } catch(e) {
     console.error('Error decodificando:', e);
